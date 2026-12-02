@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Karten">
+<meta name="color-scheme" content="dark">
+<title>Karteikarten</title>
+<style>
+:root{--bg:#121214;--card:#1c1c20;--line:#2c2c33;--tx:#ececf0;--mu:#9a9aa6;--gold:#d4af6a;--ok:#6fbf8b;--bad:#e07a7a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Georgia,serif;-webkit-text-size-adjust:100%}
+.app{max-width:640px;margin:0 auto;padding:16px 16px 90px}
+h1{font-size:26px;margin:8px 0 14px;color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+button{font-family:-apple-system,system-ui,sans-serif;background:var(--gold);color:#1a1405;border:0;border-radius:14px;padding:14px 18px;font-size:16px;font-weight:600;min-height:48px}
+button.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+button.no{background:#33201f;color:var(--bad);border:1px solid var(--bad)}button.yes{background:#1d2e24;color:var(--ok);border:1px solid var(--ok)}
+input,textarea{width:100%;font:17px Georgia,serif;background:#26262c;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0}
+.flip{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:30px;padding:24px}
+.sm{font-size:13px;color:var(--mu);font-family:-apple-system,system-ui,sans-serif}.ex{font-size:16px;color:var(--mu);font-style:italic;margin-top:14px}
+.row{display:flex;gap:10px}.row>button{flex:1}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item button{min-height:40px;padding:8px 12px;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0d0d0f;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;color:var(--mu);font-size:14px;padding:8px 14px;min-height:44px}nav button.on{color:var(--gold)}
+</style>
+<link rel="manifest" href="manifest-cards.json">
+<link rel="apple-touch-icon" href="icon-cards-180.png">
+</head>
+<body>
+<div class="app" id="app"></div>
+<nav id="nav"></nav>
+<script>
+window.claude=window.claude||{use:async()=>null};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+
+let C=[],tab="practice",dir="de",cur=null,flip=false,last=null,seen=0,msg="";
+try{C=JSON.parse(localStorage.getItem("cards")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("cards",JSON.stringify(C))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function pick(){if(!C.length){cur=null;return}
+const w=C.map(c=>Math.max(.3,1+2*c.no-.3*Math.min(c.ok,4))*(c.id==last&&C.length>1?0:1));
+let r=Math.random()*w.reduce((a,b)=>a+b,0);
+for(let i=0;i<C.length;i++){r-=w[i];if(r<=0){cur=C[i];break}}
+if(!cur)cur=C[0];last=cur.id;flip=false}
+function go(t){tab=t;msg="";if(t=="practice")pick();render()}
+function add(){const d=$("d").value.trim(),e=$("e").value.trim(),x=$("x").value.trim();
+if(!d||!e){msg="Bitte Deutsch und English eingeben.";render();return}
+C.unshift({id:Date.now()+Math.random(),d,e,x,ok:0,no:0});save();msg="Gespeichert: "+d;render()}
+function bulk(){const n=[];$("b").value.split("\n").forEach(l=>{const p=l.split(/\s*[=\t–—-]\s*/);if(p.length>=2&&p[0].trim()&&p[1].trim())n.push({id:Date.now()+Math.random(),d:p[0].trim(),e:p.slice(1).join(" - ").trim(),x:"",ok:0,no:0})});
+C=n.concat(C);save();msg=n.length+" Karten hinzugefügt.";render()}
+function del(id){C=C.filter(c=>c.id!=id);save();render()}
+function mark(ok){if(ok)cur.ok++;else cur.no++;seen++;save();pick();render()}
+function render(){
+$("nav").innerHTML=[["practice","Üben"],["add","Hinzufügen"],["list","Karten ("+C.length+")"]].map(([k,l])=>`<button class="${tab==k?"on":""}" onclick="go('${k}')">${l}</button>`).join("");
+const A=$("app");
+if(tab=="practice"){if(!cur&&C.length)pick();
+A.innerHTML=`<h1>Üben</h1>`+(!cur?`<p class="sm">Noch keine Karten. Tippe auf „Hinzufügen“.</p>`:
+`<div class="row" style="margin-bottom:8px"><button class="ghost" onclick="dir=dir=='de'?'en':'de';flip=false;render()">${dir=="de"?"Deutsch → English":"English → Deutsch"}</button></div>
+<div class="card flip" onclick="flip=true;render()"><div>${esc(flip?(dir=="de"?cur.e:cur.d):(dir=="de"?cur.d:cur.e))}</div>${flip&&cur.x?`<div class="ex">${esc(cur.x)}</div>`:""}${flip?"":`<div class="sm" style="margin-top:16px">Tippen zum Umdrehen</div>`}</div>
+${flip?`<div class="row"><button class="no" onclick="mark(false)">Nochmal</button><button class="yes" onclick="mark(true)">Gewusst</button></div>`:""}
+<p class="sm" style="text-align:center">Heute geübt: ${seen} · Schwierige Karten kommen öfter</p>`)}
+else if(tab=="add"){A.innerHTML=`<h1>Hinzufügen</h1><div class="card"><input id="d" placeholder="Deutsch (z. B. der Bahnhof)"><input id="e" placeholder="English (e.g. train station)"><input id="x" placeholder="Beispielsatz (optional)"><button onclick="add()" style="width:100%;margin-top:6px">Karte speichern</button></div>
+<div class="card"><b style="color:var(--gold)">Mehrere auf einmal</b><p class="sm">Eine Zeile pro Karte: deutsch = english</p><textarea id="b" rows="5" placeholder="das Brötchen = bread roll&#10;spät = late"></textarea><button class="ghost" onclick="bulk()" style="width:100%">Alle hinzufügen</button></div><p class="sm">${esc(msg)}</p>`}
+else{A.innerHTML=`<h1>Meine Karten</h1><div class="card">${C.length?C.map(c=>`<div class="item"><div>${esc(c.d)}<br><span class="sm">${esc(c.e)} · ✓${c.ok} ✗${c.no}</span></div><button class="ghost" onclick="del(${c.id})">Löschen</button></div>`).join(""):`<p class="sm">Noch keine Karten.</p>`}</div>`}}
+go("practice");
+</script>
+</body>
+</html>

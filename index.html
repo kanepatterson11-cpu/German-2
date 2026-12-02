@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deutsch">
+<meta name="color-scheme" content="dark">
+<title>Deutsch Story Trainer</title>
+<style>
+:root{--bg:#121214;--card:#1c1c20;--line:#2c2c33;--tx:#ececf0;--mu:#9a9aa6;--gold:#d4af6a;--ok:#6fbf8b;--bad:#e07a7a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Georgia,"Times New Roman",serif;-webkit-text-size-adjust:100%}
+.app{max-width:640px;margin:0 auto;padding:16px 16px 90px}
+h1{font-size:26px;margin:8px 0 2px;color:var(--gold);letter-spacing:.5px}h2{font-size:21px;margin:6px 0 10px}
+.tag{color:var(--mu);font-style:italic;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+button{font:inherit;font-family:-apple-system,system-ui,sans-serif;background:var(--gold);color:#1a1405;border:0;border-radius:14px;padding:14px 18px;font-size:16px;font-weight:600;min-height:48px;cursor:pointer}
+button.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+button.opt{display:block;width:100%;text-align:left;background:#26262c;color:var(--tx);border:1px solid var(--line);margin:8px 0;font-weight:400}
+button.ok{border-color:var(--ok);background:#1d2e24}button.no{border-color:var(--bad);background:#33201f}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:#26262c;color:var(--tx);border:1px solid var(--line);border-radius:20px;padding:9px 14px;font-size:14px;min-height:40px;font-weight:400}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+.de{font-size:19px;line-height:1.6;margin:0 0 6px}.en{font-size:15px;line-height:1.5;color:var(--mu);margin:0 0 18px;font-style:italic;padding-left:10px;border-left:2px solid var(--gold)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-family:-apple-system,system-ui,sans-serif;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--gold);font-weight:600}
+.wrap{overflow-x:auto}.sm{font-size:13px;color:var(--mu)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0d0d0f;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;color:var(--mu);font-size:13px;padding:8px 14px;min-height:44px}nav button.on{color:var(--gold)}
+.big{font-size:34px;color:var(--gold)}.stat{display:inline-block;width:48%;margin:6px 0}
+.fb{margin-top:8px;font-family:-apple-system,system-ui,sans-serif;font-size:14px;line-height:1.45}
+.w{border-bottom:1px dotted var(--mu)}#tip{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));background:#26262c;border:1px solid var(--gold);border-radius:14px;padding:12px;font-family:-apple-system,system-ui,sans-serif;font-size:15px;max-width:616px;margin:0 auto;z-index:20}#tip[hidden]{display:none}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+<div class="app" id="app"></div>
+<nav id="nav"></nav>
+<div id="tip" hidden></div>
+<script>
+window.claude=window.claude||{use:async()=>null};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+
+const STORIES=[
+{id:1,cat:"Alltag",lvl:"A1",title:"Ein Morgen in Berlin",
+p:[["Anna wohnt in Berlin. Jeden Morgen steht sie um sieben Uhr auf. Sie trinkt einen Kaffee und isst ein Brötchen.","Anna lives in Berlin. Every morning she gets up at seven o’clock. She drinks a coffee and eats a bread roll."],
+["Heute regnet es. „Ich nehme den Bus“, sagt Anna. Der Bus kommt spät, weil es so viel Verkehr gibt.","Today it’s raining. “I’ll take the bus,” says Anna. The bus comes late because there is so much traffic."],
+["Im Büro wartet ihr Kollege Tom. „Guten Morgen! Du bist zu spät“, sagt er und lacht. Anna lächelt: „Ich weiß. Der Bus!“","At the office her colleague Tom is waiting. “Good morning! You’re late,” he says and laughs. Anna smiles: “I know. The bus!”"]],
+v:[["aufstehen","to get up (separable)","","–","Sie steht um sieben Uhr auf.","She gets up at seven."],["das Brötchen","bread roll","das","die Brötchen","Ich esse ein Brötchen.","I eat a bread roll."],["der Bus","bus","der","die Busse","Der Bus kommt spät.","The bus comes late."],["der Verkehr","traffic","der","–","Es gibt viel Verkehr.","There is a lot of traffic."],["der Kollege","colleague (male)","der","die Kollegen","Mein Kollege heißt Tom.","My colleague is called Tom."],["spät","late","","–","Du bist zu spät.","You are late."],["lachen","to laugh","","–","Er lacht laut.","He laughs loudly."]],
+g:[["weil sends the verb to the end","In a weil-clause the conjugated verb goes last: “…weil es so viel Verkehr gibt.” Compare the main clause: “Es gibt viel Verkehr.”"],["Separable verbs","aufstehen splits in the present tense: “Sie steht … auf.” The prefix jumps to the end."],["Accusative","“Ich nehme den Bus.” The thing you take (the object) is accusative: der → den."]],
+q:[{q:"Wann steht Anna auf?",o:["Um sieben Uhr","Um acht Uhr","Um neun Uhr"],a:0,e:"The text says “um sieben Uhr”."},
+{q:"Why is the bus late?",o:["It is broken","There is a lot of traffic","Anna is slow"],a:1,e:"“weil es so viel Verkehr gibt” = because there is so much traffic."},
+{q:"Ich nehme ___ Bus.",o:["der","den","dem"],a:1,e:"Object of “nehmen” → accusative. Masculine der becomes den."},
+{q:"Translate: „Du bist zu spät.“",o:["You are too late.","You are very nice.","You are at home."],a:0,e:"“zu spät” = too late."},
+{q:"Wer wartet im Büro?",o:["Anna","Tom","Der Bus"],a:1,e:"“Im Büro wartet ihr Kollege Tom.”"}]},
+{id:2,cat:"Reisen",lvl:"A2",title:"Der verpasste Zug",
+p:[["Lisa und Max fahren nach München. Am Bahnhof sehen sie, dass ihr Zug schon weg ist. „Das darf nicht wahr sein!“, ruft Max.","Lisa and Max are travelling to Munich. At the station they see that their train has already left. “This can’t be true!” Max exclaims."],
+["Lisa fragt am Schalter: „Wann fährt der nächste Zug?“ Die Frau antwortet: „In einer Stunde, aber er ist leider voll.“","Lisa asks at the counter: “When does the next train leave?” The woman answers: “In an hour, but unfortunately it’s full.”"],
+["Weil sie nicht warten wollen, mieten sie ein Auto. Die Fahrt dauert vier Stunden, aber sie haben viel Spaß. Als sie ankommen, ist es schon dunkel.","Because they don’t want to wait, they rent a car. The trip takes four hours, but they have a lot of fun. When they arrive, it is already dark."]],
+v:[["der Bahnhof","train station","der","die Bahnhöfe","Wir treffen uns am Bahnhof.","We’ll meet at the station."],["der Zug","train","der","die Züge","Der Zug ist voll.","The train is full."],["der Schalter","counter, ticket window","der","die Schalter","Sie fragt am Schalter.","She asks at the counter."],["mieten","to rent","","–","Wir mieten ein Auto.","We rent a car."],["die Fahrt","trip, journey","die","die Fahrten","Die Fahrt ist lang.","The trip is long."],["ankommen","to arrive (separable)","","–","Wir kommen um acht an.","We arrive at eight."],["dunkel","dark","","–","Es ist schon dunkel.","It is already dark."]],
+g:[["weil + modal verb","“Weil sie nicht warten wollen, mieten sie ein Auto.” The weil-clause ends with the verb (wollen). Then the main clause starts with the verb (mieten): verb in position 2."],["als = when (past)","“Als sie ankommen…” links one moment to another. wenn is for repeated or future events."],["Modal verbs","wollen (want), dürfen (may), können (can) take a second verb in the infinitive at the end: “Das darf nicht wahr sein.”"]],
+q:[{q:"Wohin fahren Lisa und Max?",o:["Nach Berlin","Nach München","Nach Hamburg"],a:1,e:"“Lisa und Max fahren nach München.”"},
+{q:"Why do they rent a car?",o:["The train is cheap","They don’t want to wait","Max likes driving"],a:1,e:"“Weil sie nicht warten wollen”."},
+{q:"Weil sie nicht warten ___, mieten sie ein Auto.",o:["wollen","will","wollt"],a:0,e:"With sie (they) the form is wollen, and it goes to the end of the weil-clause."},
+{q:"Translate: „Der Zug ist leider voll.“",o:["The train is unfortunately full.","The train is very fast.","The train is already gone."],a:0,e:"leider = unfortunately; voll = full."},
+{q:"Wie lange dauert die Fahrt?",o:["Eine Stunde","Vier Stunden","Zehn Stunden"],a:1,e:"“Die Fahrt dauert vier Stunden.”"}]},
+{id:3,cat:"Krimi",lvl:"A2",title:"Das Paket",
+p:[["Es klingelt an der Tür. Jonas macht auf, aber niemand ist da. Nur ein kleines Paket liegt auf dem Boden.","The doorbell rings. Jonas opens the door, but nobody is there. Only a small package lies on the floor."],
+["Er öffnet das Paket und findet einen Schlüssel und einen Zettel. Auf dem Zettel steht: „Keller, Tür drei. Komm allein.“","He opens the package and finds a key and a note. On the note it says: “Cellar, door three. Come alone.”"],
+["Jonas hat Angst, aber er ist auch neugierig. Er geht die Treppe hinunter, obwohl sein Herz laut klopft. Was wartet hinter Tür drei?","Jonas is scared, but he is also curious. He goes down the stairs although his heart is pounding loudly. What is waiting behind door three?"]],
+v:[["das Paket","package, parcel","das","die Pakete","Das Paket ist klein.","The package is small."],["der Schlüssel","key","der","die Schlüssel","Er findet einen Schlüssel.","He finds a key."],["der Zettel","note, slip of paper","der","die Zettel","Auf dem Zettel steht ein Satz.","There is a sentence on the note."],["der Keller","cellar, basement","der","die Keller","Der Keller ist dunkel.","The cellar is dark."],["aufmachen","to open (separable)","","–","Er macht die Tür auf.","He opens the door."],["neugierig","curious","","–","Ich bin sehr neugierig.","I am very curious."],["die Angst","fear","die","die Ängste","Sie hat Angst.","She is afraid."]],
+g:[["obwohl (although)","Like weil, obwohl sends the verb to the end: “…obwohl sein Herz laut klopft.”"],["Dative vs. accusative","“auf dem Boden” (where? → dative). “die Treppe hinunter” (movement along it → accusative)."],["Separable verb","aufmachen: “Jonas macht auf.” The prefix auf goes to the end of the main clause."]],
+q:[{q:"Was findet Jonas im Paket?",o:["Geld und einen Brief","Einen Schlüssel und einen Zettel","Ein Buch"],a:1,e:"“findet einen Schlüssel und einen Zettel”."},
+{q:"Er geht die Treppe hinunter, obwohl sein Herz laut ___.",o:["klopft","klopfen","klopfe"],a:0,e:"Herz is singular (it), so klopft, and it sits at the end after obwohl."},
+{q:"In „auf dem Boden“ the case is…",o:["Nominative","Accusative","Dative"],a:2,e:"Location (where?) with auf takes dative: dem."},
+{q:"Translate: „Er hat Angst.“",o:["He is scared.","He is angry.","He is tired."],a:0,e:"Angst haben = to be afraid."},
+{q:"Wo ist Tür drei?",o:["Im Keller","Im Büro","Im Garten"],a:0,e:"The note says “Keller, Tür drei.”"}]}
+];
+const GC=["Alltag","Freundschaft","Romantik","Reisen","Arbeit","Abenteuer","Krimi","Kultur","Überraschung","Gespräche"];
+const ALL=()=>STORIES.concat(S.custom||[]);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cl=x=>Array.isArray(x)?x.map(cl):x&&typeof x=="object"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,cl(v)])):typeof x=="string"?esc(x):x;
+let S={saved:[],done:{},ans:0,tot:0,weak:{},custom:[]},lv="A2",gcat="Zufällig",daily=false,gbusy=false,gmsg="",wTxt="",wFb="",wBusy=false,cat="Alle",tab="home",cur=null,showEn=true,qi=0,sc=0,qres=null;
+try{Object.assign(S,JSON.parse(localStorage.getItem("dst")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("dst",JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+function nav(){ $("nav").innerHTML=[["home","Geschichten"],["vocab","Wörter"],["prog","Fortschritt"]].map(([k,l])=>`<button class="${tab==k?"on":""}" onclick="go('${k}')">${l}</button>`).join("")}
+function go(t){tab=t;cur=null;daily=false;render()}
+function dailyGo(){const l=ALL().filter(s=>S.done[s.id]==null);daily=true;open_((l.length?l[0]:ALL()[Math.floor(Math.random()*ALL().length)]).id)}
+function open_(id){cur=ALL().find(s=>s.id==id);tab="read";qi=0;sc=0;qres=null;wTxt="";wFb="";render();scrollTo(0,0)}
+function rnd(){const l=ALL().filter(s=>cat=="Alle"||s.cat==cat);open_(l[Math.floor(Math.random()*l.length)].id)}
+function toggleEn(){showEn=!showEn;render()}
+function saveWord(i){const w=cur.v[i];if(!S.saved.find(x=>x[0]==w[0]))S.saved.push(w);save();render()}
+function answer(i){const q=cur.q[qi];if(qres!==null)return;qres=i;S.tot++;if(i==q.a){sc++;S.ans++}else{const k=cur.g[Math.min(qi,cur.g.length-1)][0];S.weak[k]=(S.weak[k]||0)+1}save();render()}
+function next(){qi++;qres=null;if(qi>=cur.q.length){S.done[cur.id]=Math.max(S.done[cur.id]||0,sc);save()}render()}
+const TC={};let TW=null;
+function wrapW(t){return t.replace(/&#?\w+;|[A-Za-zÄÖÜäöüß]+/g,m=>m[0]=="&"?m:`<span class="w" onclick="wd(this)">${m}</span>`)}
+function tipShow(h){const t=$("tip");t.hidden=false;t.innerHTML=h}
+function tipH(){return `<div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><b style="color:var(--gold)">${esc(TW.w)}</b><br>${TW.en}</div><button class="chip" onclick="tipSave()">Speichern</button><button class="chip" onclick="$('tip').hidden=true">✕</button></div>`}
+function tipSave(){if(!TW||!TW.en)return;const w=TW.v||[TW.w,TW.en,"","–","",""];if(!S.saved.find(x=>x[0]==w[0]))S.saved.push(w);save();$("tip").hidden=true}
+async function wd(el){const w=el.textContent,k=w.toLowerCase();TW={w,en:""};
+const v=cur&&cur.v.find(x=>x[0].replace(/^(der|die|das) /,"").split(/[ (]/)[0].toLowerCase()==k);
+if(v){TW={w:v[0],en:v[1],v};return tipShow(tipH())}
+if(TC[k]){TW.en=TC[k];return tipShow(tipH())}
+tipShow(`<b>${esc(w)}</b> …`);const sm=await claude.use("sample");
+if(!sm){tipShow(`<b>${esc(w)}</b>: Übersetzung nicht verfügbar`);return}
+try{const r=await sm(`In this German sentence: "${el.parentElement.textContent}" what does the word "${w}" mean? Reply in under 12 words, format: base form = English meaning.`,{modelTier:"quick"});if(TW.w!==w)return;TW.en=TC[k]=esc(r.text.trim());tipShow(tipH())}catch(e){tipShow("Das hat nicht geklappt.")}}
+async function gen(){const sm=await claude.use("sample");if(!sm){gmsg="Der Generator ist hier nicht verfügbar.";render();return}
+gbusy=true;gmsg="";render();const c=gcat=="Zufällig"?GC[Math.floor(Math.random()*GC.length)]:gcat;
+try{const r=await sm.json(`Create an original German reading story for an English-speaking learner at level ${lv} (A1 = very simple present tense; A2 = simple past/perfect plus weil, dass, wenn; A2+ = slightly longer sentences, obwohl). Category: ${c}. Natural, correct German with ä ö ü ß, 4 paragraphs of 2-3 sentences each, named characters, some dialogue. Reply with ONLY JSON: {"title":"German title","p":[["German paragraph","natural English translation"]],"v":[["word (nouns with article)","English","der/die/das or empty","plural or –","German example","English example"]],"g":[["short grammar point","simple English explanation using a sentence from the story"]],"q":[{"q":"question","o":["a","b","c"],"a":0,"e":"why, in English"}]}. Exactly 4 paragraphs, 8 vocabulary rows, 3 grammar points, 5 quiz questions (comprehension, fill-in-the-blank, translation, vocabulary). Vary the correct answer index.`);
+if(!r||!Array.isArray(r.p)||r.p.length<3||!Array.isArray(r.v)||!Array.isArray(r.g)||!Array.isArray(r.q)||r.q.length<5)throw 0;
+const q=r.q.map(x=>({q:x.q,o:x.o,a:Number(x.a),e:x.e}));if(q.some(x=>!Array.isArray(x.o)||!(x.a>=0&&x.a<x.o.length)))throw 0;
+const s=cl({id:Date.now(),cat:c,lvl:lv,title:r.title,p:r.p,v:r.v.map(w=>[w[0],w[1],w[2]||"",w[3]||"–",w[4],w[5]]),g:r.g,q});
+S.custom.unshift(s);save();gbusy=false;open_(s.id)}catch(e){gbusy=false;gmsg="Das hat nicht geklappt. Bitte versuche es noch einmal.";render()}}
+async function wcheck(){const sm=await claude.use("sample");if(!sm||!wTxt.trim()){wFb=sm?"Schreibe zuerst ein paar Sätze.":"Nicht verfügbar.";render();return}
+wBusy=true;render();try{const r=await sm(`A beginner English-speaking German learner (A1-A2) wrote this. Reply in simple English, max 120 words: give the corrected German, then 2-3 short notes on the mistakes (word order, cases, verb endings). Be encouraging.\n\n${wTxt}`);wFb=esc(r.text)}catch(e){wFb="Das hat nicht geklappt. Versuche es noch einmal."}wBusy=false;render()}
+function render(){nav();const A=$("app");
+if(tab=="home"){A.innerHTML=`<h1>Deutsch Story Trainer</h1><p class="tag">Dein Deutsch. Jeden Tag.</p>
+<div class="chips">${["Alle",...new Set(ALL().map(s=>s.cat))].map(c=>`<button class="chip ${c==cat?"on":""}" onclick="cat='${c}';render()">${c}</button>`).join("")}</div>
+<button onclick="dailyGo()" style="width:100%">Tagesübung starten (10–15 Min.)</button>
+<button class="ghost" onclick="rnd()" style="width:100%;margin-top:10px">Zufällige Geschichte</button>
+<div class="card"><b style="color:var(--gold)">Neue Geschichte erstellen</b><div class="chips">${["A1","A2","A2+"].map(l=>`<button class="chip ${l==lv?"on":""}" onclick="lv='${l}';render()">${l}</button>`).join("")}</div><select id="gc" onchange="gcat=this.value" style="width:100%;font-size:16px;padding:12px;background:#26262c;color:var(--tx);border:1px solid var(--line);border-radius:12px">${["Zufällig",...GC].map(c=>`<option ${c==gcat?"selected":""}>${c}</option>`).join("")}</select><button onclick="gen()" style="width:100%;margin-top:10px" ${gbusy?"disabled":""}>${gbusy?"Wird erstellt… (ca. 30 Sek.)":"Generieren"}</button><p class="fb">${gmsg}</p></div>
+${ALL().filter(s=>cat=="Alle"||s.cat==cat).map(s=>`<div class="card" onclick="open_(${s.id})"><div class="sm">${s.lvl} · ${s.cat}${S.done[s.id]!=null?" · Bestes Ergebnis "+S.done[s.id]+"/5":""}</div><h2 style="margin:4px 0 0">${s.title}</h2></div>`).join("")}`}
+else if(tab=="vocab"){A.innerHTML=`<h1>Meine Wörter</h1>${S.saved.length?`<div class="card wrap"><table><tr><th>Deutsch</th><th>English</th></tr>${S.saved.map(w=>`<tr><td>${w[2]?w[2]+" ":""}${w[0].replace(/^(der|die|das) /,"")}<br><span class="sm">${w[3]!="–"?w[3]:""}</span></td><td>${w[1]}<br><span class="sm">${w[4]}</span></td></tr>`).join("")}</table></div><button class="ghost" onclick="S.saved=[];save();render()">Liste leeren</button>`:`<p class="tag">Noch keine Wörter gespeichert. Öffne eine Geschichte und tippe auf „Speichern“.</p>`}`}
+else if(tab=="prog"){const w=Object.entries(S.weak).sort((a,b)=>b[1]-a[1]).slice(0,3);A.innerHTML=`<h1>Fortschritt</h1><div class="card"><div class="stat"><div class="big">${Object.keys(S.done).length}</div><div class="sm">Geschichten fertig</div></div><div class="stat"><div class="big">${S.tot?Math.round(100*S.ans/S.tot):0}%</div><div class="sm">Richtige Antworten</div></div><div class="stat"><div class="big">${S.saved.length}</div><div class="sm">Wörter gespeichert</div></div><div class="stat"><div class="big">${Object.keys(S.done).length<3?"A1":"A2"}</div><div class="sm">Aktuelles Niveau</div></div></div><div class="card"><div class="sm">Schwache Grammatik</div>${w.length?w.map(x=>`<p>${x[0]} <span class="sm">(${x[1]} Fehler)</span></p>`).join(""):"<p class='sm'>Noch keine Daten.</p>"}</div>`}
+else if(cur){const s=cur;let h=`<button class="ghost" onclick="go('home')">← Zurück</button>${daily?'<div class="card sm">Tagesübung: Lesen → Wörter → Grammatik → Quiz → Schreiben</div>':""}<div class="sm" style="margin-top:12px">${s.lvl} · ${s.cat}</div><h1>${s.title}</h1>
+<div class="row" style="margin:10px 0 18px"><button class="chip ${showEn?"on":""}" onclick="toggleEn()">English ${showEn?"an":"aus"}</button></div>`;
+h+=s.p.map(p=>`<p class="de">${wrapW(p[0])}</p>${showEn?`<p class="en">${p[1]}</p>`:""}`).join("");
+h+=`<h2>Vokabeln</h2><div class="card wrap"><table><tr><th>Wort</th><th>English</th><th></th></tr>${s.v.map((w,i)=>`<tr><td>${w[0]}<br><span class="sm">${w[3]!="–"?"pl. "+w[3]:""}</span></td><td>${w[1]}<br><span class="sm">${w[4]}<br>${w[5]}</span></td><td><button class="chip" onclick="saveWord(${i})">${S.saved.find(x=>x[0]==w[0])?"✓":"Speichern"}</button></td></tr>`).join("")}</table></div>
+<h2>Grammatik</h2>${s.g.map(g=>`<div class="card"><b style="color:var(--gold)">${g[0]}</b><p class="fb">${g[1]}</p></div>`).join("")}<h2>Quiz</h2>`;
+if(qi>=s.q.length)h+=`<div class="card"><div class="big">${sc}/5</div><p class="fb">${sc==5?"Ausgezeichnet!":sc>=3?"Gut gemacht!":"Lies die Geschichte noch einmal und versuche es wieder."}</p><button onclick="qi=0;sc=0;qres=null;render()">Nochmal</button></div>`;
+else{const q=s.q[qi];h+=`<div class="card"><div class="sm">Frage ${qi+1} von 5</div><p style="font-size:18px">${q.q}</p>${q.o.map((o,i)=>`<button class="opt ${qres===null?"":i==q.a?"ok":i==qres?"no":""}" onclick="answer(${i})">${o}</button>`).join("")}${qres!==null?`<p class="fb">${qres==q.a?"✓ Richtig! ":"✗ Nicht ganz. "}${q.e}</p><button onclick="next()">Weiter</button>`:""}</div>`}
+h+=`<h2>Schreiben</h2><div class="card"><p class="fb">Schreibe 3–4 Sätze: Was passiert danach? Benutze ein Wort aus der Liste und einen weil-Satz.</p><textarea oninput="wTxt=this.value" rows="4" style="width:100%;font:17px Georgia,serif;background:#26262c;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px">${esc(wTxt)}</textarea><button onclick="wcheck()" style="width:100%;margin-top:10px" ${wBusy?"disabled":""}>${wBusy?"Wird geprüft…":"Prüfen"}</button>${wFb?`<p class="fb" style="white-space:pre-wrap">${wFb}</p>`:""}</div>`;
+A.innerHTML=h}}
+render();
+</script>
+</body>
+</html>
